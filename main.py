@@ -489,9 +489,12 @@ def settlement_management_menu():
         print_header("【损耗结算管理】")
         print("1. 记录损耗")
         print("2. 查看损耗报表")
-        print("3. 执行日结算")
-        print("4. 查看日结算报表")
-        print("5. 查看月结算报表")
+        print("3. 查看损耗记录详情")
+        print("4. 修改损耗记录")
+        print("5. 撤销损耗记录")
+        print("6. 执行日结算")
+        print("7. 查看日结算报表")
+        print("8. 查看月结算报表")
         print("0. 返回主菜单")
         print()
         
@@ -510,11 +513,8 @@ def settlement_management_menu():
                 reason = input("损耗原因: ").strip() or None
                 operator = input("操作员(可选): ").strip() or None
                 
-                record = SettlementService.record_loss(product_id, quantity, reason, operator)
-                if record:
-                    print("损耗记录成功")
-                else:
-                    print("损耗记录失败")
+                record, message = SettlementService.record_loss(product_id, quantity, reason, operator)
+                print(message)
             except ValueError:
                 print("输入无效")
             pause()
@@ -534,6 +534,62 @@ def settlement_management_menu():
             pause()
         
         elif choice == '3':
+            print_header("【查看损耗记录详情】")
+            try:
+                loss_id = int(input("请输入损耗记录ID: ").strip())
+                print(SettlementService.print_loss_detail(loss_id))
+            except ValueError:
+                print("输入无效")
+            pause()
+        
+        elif choice == '4':
+            print_header("【修改损耗记录】")
+            try:
+                loss_id = int(input("请输入损耗记录ID: ").strip())
+                
+                loss = SettlementService.get_loss_by_id(loss_id)
+                if not loss:
+                    print("损耗记录不存在")
+                    pause()
+                    continue
+                
+                print(SettlementService.print_loss_detail(loss_id))
+                print("\n请输入新的信息（直接回车保持原值）:")
+                
+                new_quantity_str = input(f"新的损耗数量(当前: {loss.quantity}): ").strip()
+                new_quantity = float(new_quantity_str) if new_quantity_str else loss.quantity
+                
+                new_reason = input(f"新的损耗原因(当前: {loss.reason or '未说明'}): ").strip()
+                if not new_reason:
+                    new_reason = loss.reason
+                
+                operator = input("操作员(可选): ").strip() or None
+                
+                record, message = SettlementService.update_loss(loss_id, new_quantity, new_reason, operator)
+                print(message)
+            except ValueError:
+                print("输入无效")
+            pause()
+        
+        elif choice == '5':
+            print_header("【撤销损耗记录】")
+            try:
+                loss_id = int(input("请输入损耗记录ID: ").strip())
+                
+                print(SettlementService.print_loss_detail(loss_id))
+                
+                confirm = input("\n确认撤销此损耗记录？(Y/N): ").strip().upper()
+                if confirm == 'Y':
+                    operator = input("操作员(可选): ").strip() or None
+                    result, message = SettlementService.reverse_loss(loss_id, operator)
+                    print(message)
+                else:
+                    print("已取消")
+            except ValueError:
+                print("输入无效")
+            pause()
+        
+        elif choice == '6':
             print_header("【执行日结算】")
             settlement_date = input("结算日期(YYYY-MM-DD, 回车用今天): ").strip()
             if not settlement_date:
@@ -541,14 +597,14 @@ def settlement_management_menu():
             
             operator = input("操作员(可选): ").strip() or None
             
-            settlement = SettlementService.perform_settlement(settlement_date, operator)
+            settlement, message = SettlementService.perform_settlement(settlement_date, operator)
             if settlement:
                 print(f"结算完成！结算ID: {settlement.id}")
             else:
-                print("该日期已结算或结算失败")
+                print(message)
             pause()
         
-        elif choice == '4':
+        elif choice == '7':
             print_header("【日结算报表】")
             settlement_date = input("结算日期(YYYY-MM-DD, 回车用今天): ").strip()
             if not settlement_date:
@@ -557,7 +613,7 @@ def settlement_management_menu():
             print(SettlementService.print_settlement_report(settlement_date))
             pause()
         
-        elif choice == '5':
+        elif choice == '8':
             print_header("【月结算报表】")
             try:
                 year = int(input("年份: ").strip())

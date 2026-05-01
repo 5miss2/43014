@@ -1,6 +1,8 @@
 import sqlite3
 import os
 import sys
+from decimal import Decimal
+from contextlib import contextmanager
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -32,6 +34,28 @@ class Database:
         if self._connection is not None:
             self._connection.close()
             self._connection = None
+    
+    @contextmanager
+    def transaction(self):
+        conn = self.get_connection()
+        try:
+            conn.execute('BEGIN TRANSACTION')
+            yield conn
+            conn.commit()
+        except Exception as e:
+            conn.rollback()
+            raise e
+
+
+def decimal_to_float(value):
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
+
+def float_to_decimal(value):
+    if value is None:
+        return Decimal('0')
+    return Decimal(str(value))
 
 def init_database():
     db = Database()
